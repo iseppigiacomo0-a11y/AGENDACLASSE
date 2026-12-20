@@ -1,4 +1,4 @@
-const C='int4bs-v5',S=['./','index.html','manifest.webmanifest','icon-192.png','vendor/supabase.js','font/Inter-400.woff2','font/Inter-500.woff2','font/Inter-600.woff2','font/Inter-700.woff2','font/Inter-800.woff2','font/Manrope-600.woff2','font/Manrope-700.woff2','font/Manrope-800.woff2'];
+const C='int4bs-v6',S=['./','index.html','manifest.webmanifest','icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(S)));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
