@@ -1067,7 +1067,8 @@ async function enter(){
   G.loading=false;const first=!AUTH;AUTH=true;render();if(first)subscribe();
 }
 async function boot(){
-  const{data:{session}}=await sb.auth.getSession();
+  let{data:{session}}=await sb.auth.getSession();
+  if(session&&localStorage.getItem('4bs_ricorda')==='0'&&!sessionStorage.getItem('4bs_viva')){try{const g=await navigator.serviceWorker.getRegistration(),p=g&&await g.pushManager.getSubscription();if(p)await sb.from('push_subscriptions').delete().eq('endpoint',p.endpoint)}catch(e){}await sb.rpc('esci_dispositivo');await sb.auth.signOut();session=null}
   if(!session){const r=await sb.auth.signInAnonymously();if(r.error){document.getElementById('app').innerHTML='<div style="max-width:440px;margin:6vh auto;padding:0 16px"><div class="card"><h2>Servizio non disponibile</h2><p class="note">'+esc(r.error.message)+'</p></div></div>';return}}
   await enter();
   if(!AUTH&&G.step==='code'){let c='';try{c=localStorage.getItem('interr_code')||''}catch(e){}
@@ -1078,7 +1079,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a={'g-co
 function renderGate(){
   if(G.loading){document.getElementById('app').innerHTML='<div style="display:grid;place-items:center;min-height:55vh"><div class="spin" role="status" aria-label="Caricamento"></div></div>';return}
   const x=G.step==='code'?`<h2>Interrogazioni di classe</h2><p class="note">Inserisci il codice che ti hanno dato i rappresentanti.</p><input id="g-code" placeholder="Codice classe" maxlength="12" autocapitalize="characters" value="${esc(G.code)}"><div class="acts"><button class="btn" data-a="g-code">Continua</button></div>`
-   :G.step==='name'?`<h2>Chi sei?</h2><select id="g-who">${G.names.map(n=>`<option value="${esc(n.id)}">${esc(n.nome)}${n.ruolo==='rappresentante'?' (rappresentante)':''}</option>`).join('')}</select><input id="g-pin" type="password" inputmode="text" autocapitalize="off" autocomplete="current-password" spellcheck="false" placeholder="PIN o codice temporaneo" maxlength="64"><label class="chk"><input id="g-temp" type="checkbox" onchange="const p=document.getElementById('g-pin');p.type=this.checked?'text':'password';p.style.textTransform=this.checked?'uppercase':''"> Sto usando un codice temporaneo</label><p class="note">Se non hai ancora un PIN, chiedi al rappresentante il codice temporaneo e scrivilo qui.</p><div class="acts"><button class="btn" data-a="g-login">Entra</button><button class="btn s" data-a="g-back">Indietro</button></div>`
+   :G.step==='name'?`<h2>Chi sei?</h2><select id="g-who">${G.names.map(n=>`<option value="${esc(n.id)}">${esc(n.nome)}${n.ruolo==='rappresentante'?' (rappresentante)':''}</option>`).join('')}</select><input id="g-pin" type="password" inputmode="text" autocapitalize="off" autocomplete="current-password" spellcheck="false" placeholder="PIN o codice temporaneo" maxlength="64"><label class="chk"><input id="g-temp" type="checkbox" onchange="const p=document.getElementById('g-pin');p.type=this.checked?'text':'password';p.style.textTransform=this.checked?'uppercase':''"> Sto usando un codice temporaneo</label><label class="chk"><input id="g-ric" type="checkbox" checked> Resta collegato su questo dispositivo</label><p class="note">Se non hai ancora un PIN, chiedi al rappresentante il codice temporaneo e scrivilo qui.</p><div class="acts"><button class="btn" data-a="g-login">Entra</button><button class="btn s" data-a="g-back">Indietro</button></div>`
    :G.step==='newpin'?`<h2>Imposta il tuo PIN</h2><p class="note">Hai effettuato l'accesso con un codice temporaneo. Scegli ora un PIN personale di almeno 6 caratteri, da non condividere con nessuno.</p><input id="g-np1" type="password" inputmode="numeric" placeholder="Nuovo PIN (min. 6 caratteri)" maxlength="12"><input id="g-np2" type="password" inputmode="numeric" placeholder="Ripeti il nuovo PIN" maxlength="12"><div class="acts"><button class="btn" data-a="g-newpin">Conferma</button></div>`
    :G.step==='consent'?`<h2>Prima di continuare</h2><p class="note">L'app è gestita dai rappresentanti di classe, non dalla scuola. Serve a organizzare interrogazioni, comunicazioni e questioni della 4BS. L'uso è volontario: chi non la usa segue comunque le interrogazioni e le comunicazioni nei modi consueti.</p>
     <label class="chk"><input id="c-cond" type="checkbox"> Ho letto le <a href="termini.html" target="_blank" rel="noopener">Condizioni d'uso</a></label>
@@ -1096,14 +1097,14 @@ document.addEventListener('click',async e=>{
   else if(a==='g-code'){G.code=v('g-code').trim().toUpperCase();const r=await rp('elenco_classe',{p_codice:G.code});if(!r)return;if(!r.data.length)return toast('Codice non valido');G.names=r.data;G.step='name';render();pickWho()}
   else if(a==='g-login'){const r=await rp('accedi',{p_codice:G.code,p_studente:v('g-who'),p_pin:(document.getElementById('g-temp')||{}).checked?v('g-pin').trim().toUpperCase():v('g-pin')});if(!r)return;
     const m={errore_accesso:'Codice o studente non valido',pin_errato:'PIN errato',bloccato:'Troppi tentativi: riprova più tardi',pin_non_attivo:'Non hai ancora un PIN: chiedi il codice temporaneo al rappresentante',pin_scaduto:'Il codice temporaneo è scaduto: chiedine uno nuovo al rappresentante'};
-    if(r.data!=='ok')return toast(m[r.data]||'Errore');try{localStorage.setItem('interr_code',G.code);localStorage.setItem('interr_who',v('g-who'))}catch(e){}await enter()}
+    if(r.data!=='ok')return toast(m[r.data]||'Errore');try{localStorage.setItem('4bs_ricorda',(document.getElementById('g-ric')||{}).checked===false?'0':'1');sessionStorage.setItem('4bs_viva','1');navigator.storage&&navigator.storage.persist&&navigator.storage.persist();localStorage.setItem('interr_code',G.code);localStorage.setItem('interr_who',v('g-who'))}catch(e){}await enter()}
   else if(a==='g-newpin'){const p1=v('g-np1'),p2=v('g-np2');if(p1.length<6)return toast('Il PIN deve avere almeno 6 caratteri.');if(p1!==p2)return toast('I due PIN non coincidono.');const r=await rp('imposta_pin',{p_nuovo:p1});if(!r)return;toast('PIN impostato.');await enter()}
   else if(a==='g-consent'){if(!v('c-cond')||!document.getElementById('c-cond').checked||!document.getElementById('c-tratt').checked)return toast('Devi spuntare entrambe le caselle per continuare.');
     if(!document.getElementById('c-eta').checked)return toast('Conferma la dichiarazione di età per continuare.');
     const r1=await rp('registra_consenso',{p_tipo:'condizioni',p_versione:DOC_VER});if(!r1)return;
     const r2=await rp('registra_consenso',{p_tipo:'trattamento',p_versione:DOC_VER});if(!r2)return;
     toast('Consenso registrato.');await enter()}
-  else if(a==='g-out'){try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
+  else if(a==='g-out'){if(!confirm('Vuoi uscire? Per rientrare servirà il PIN.'))return;try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await sb.from('push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}}catch(e){}
     try{localStorage.removeItem('interr_seen')}catch(e){}
     await sb.rpc('esci_dispositivo');await sb.auth.signOut();location.reload()}
   else if(a==='g-rpin'){if(!v('pr-s'))return;const r=await rp('reset_pin',{p_studente:v('pr-s')});if(r)toast('Codice temporaneo generato: '+r.data+'. Consegnalo di persona allo studente.')}
@@ -1354,8 +1355,9 @@ function drop(){if(over||cool>0)return;const r=F[next][1];B.push({x:Math.max(r,M
 function step(dt){cool-=dt;
  for(const a of B){a.r=Math.min(F[a.l][1],a.r+55*dt);a.t+=dt;a.vy+=900*dt;a.px=a.x;a.py=a.y;a.x+=a.vx*dt;a.y+=a.vy*dt}
  for(let k=0;k<6;k++){
-  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.dead||b.dead)continue;const ra=a.r,rb=b.r;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,p=ra+rb-d;if(p<=0)continue;
-   if(a.l===b.l&&a.l<F.length-1){a.x=(a.x+b.x)/2;a.y=(a.y+b.y)/2;a.px=a.x;a.py=a.y;a.r=F[a.l][1];a.l++;a.sc=a.r/F[a.l][1];a.h=0;b.dead=true;a.j=.17;burst(a);merged(a);continue}
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j];if(a.dead||b.dead)continue;const ra=a.r,rb=b.r;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,p=ra+rb-d;
+   if(a.l===b.l&&a.l<F.length-1&&d<=(ra+rb)*(skin==='foche'?1.1:1.03)+1.5){a.x=(a.x+b.x)/2;a.y=(a.y+b.y)/2;a.px=a.x;a.py=a.y;a.r=F[a.l][1];a.l++;a.sc=a.r/F[a.l][1];a.h=0;b.dead=true;a.j=.17;burst(a);merged(a);continue}
+   if(p<=0)continue;
    const ma=ra*ra,mb=rb*rb,wa=mb/(ma+mb);dx/=d;dy/=d;p=Math.min(p,3)*.8;a.x-=dx*p*wa;a.y-=dy*p*wa;b.x+=dx*p*(1-wa);b.y+=dy*p*(1-wa)}
   for(const a of B){const r=a.r;a.x=Math.max(r,Math.min(W-r,a.x));a.y=Math.min(H-r,a.y)}}
  B=B.filter(a=>!a.dead);
@@ -1661,5 +1663,40 @@ const r=await sb.rpc('classifica');if(r.error)return;window.__rivali=r.data.filt
 const box=document.querySelector('#fg .in');if(box){const b=document.createElement('button');b.className='btn s sm';const t=()=>b.textContent=localStorage.getItem(K)===null?'Partecipa alla classifica di classe':'Esci dalla classifica';t();box.append(b);
 b.onclick=async()=>{if(localStorage.getItem(K)===null){const n=prompt('I compagni vedranno nome e punteggio. Vuoi un soprannome? (vuoto = il tuo nome)','');if(n===null)return;localStorage.setItem(K,n.trim())}else{await sb.rpc('esci_classifica');localStorage.removeItem(K)}t();sync()}}
 let u=0;setInterval(()=>{const g=document.getElementById('fg');if(!document.hidden&&(P()>u||g&&getComputedStyle(g).display!=='none')){u=P();sync()}},20000);setTimeout(sync,4000)})();</script>
+<style id="gioco-ui">
+html #fg{background:radial-gradient(900px 500px at 50% -10%,#3b8fd9,transparent),linear-gradient(#0c2650,#0a1b38)!important;color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px))}
+html #fg .in{max-width:420px}
+html #fg .hd b{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #fg .hd span:first-of-type{background:#ffd451;color:#14244d}
+html #fg .hd button,html #fg .in>.btn{background:#ffffff1f;color:#fff;border:1px solid #ffffff33;border-radius:99px}
+html #fg .in>.btn{display:block;width:100%;margin-top:10px}
+html #fg .in.play>.btn{display:none}
+html #fg .in>canvas{width:min(100%,calc((100dvh - 232px)*.727));margin:auto;border-radius:22px;box-shadow:0 0 0 1px #ffffff55,0 18px 44px #0008}
+html #fg .pw{gap:8px}
+html #fg .pw button{background:#ffffff1c;border:1px solid #ffffff30;box-shadow:none;font-size:12px}
+html #fg .ev{background:#ffffffe8;border-radius:99px;padding:6px 8px;gap:3px}
+html #fg .in.play .pk{display:none!important}
+html #fg .in.menu .pk{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;overflow:visible}
+html #fg .pk button{grid-column:auto!important;border-radius:20px;padding:10px 4px;min-width:0;transition:transform .15s}
+html #fg .pk button[aria-pressed=true]{outline:3px solid #ffd451}
+html #fg li{border-color:#ffffff25!important;color:#fff}
+html #fg li.me{color:#ffd451}
+html #fg .podio{margin-top:28px;color:#14244d}
+@media (hover:hover){html #fg button:hover{filter:brightness(1.12)}html #fg .pk button:hover{transform:translateY(-4px)}}
+@media (min-width:860px) and (min-height:520px){
+html #fg .in.menu{max-width:760px}
+html #fg .in.play{max-width:none;width:max-content;display:grid;grid-template-columns:auto 300px;grid-template-rows:repeat(5,max-content) 1fr;column-gap:28px;align-content:start}
+html #fg .in.play>*{grid-column:2;align-self:start}
+html #fg .in.play>canvas{grid-column:1;grid-row:1/span 6;height:calc(100dvh - 48px);width:auto;max-width:none}
+html #fg .in.play .pw{grid-template-columns:1fr 1fr}
+html #fg .in.play .ev{flex-wrap:wrap;border-radius:20px}}
+</style>
+<style>#avn{position:fixed;inset:0;z-index:120;background:#0a1b38cc;display:flex;align-items:flex-end;justify-content:center;padding:14px}#avn>div{background:var(--bg);color:var(--ink);border-radius:24px;padding:20px;max-width:420px;width:100%;margin-bottom:env(safe-area-inset-bottom,0px)}#avn .btn{width:100%;margin-top:10px;min-height:48px}</style>
+<script>(()=>{const K='4bs_avviso';setInterval(()=>{const g=document.getElementById('fg');
+if(!AUTH||document.getElementById('avn')||(g&&getComputedStyle(g).display!=='none')||Date.now()-localStorage.getItem(K)<1728e5)return;
+const casa=isIOS()&&!isStandalone();if(!casa&&!('Notification' in window&&'PushManager' in window&&Notification.permission==='default'))return;
+const d=document.createElement('div');d.id='avn';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+d.innerHTML='<div><h2>Attiva le notifiche</h2><p>Verifiche, interrogazioni e comunicazioni ti arrivano come banner, anche ad app chiusa.</p>'+(casa?'<p><b>Su iPhone servono 3 passi:</b><br>1. Apri il sito in Safari e tocca Condividi.<br>2. Scegli “Aggiungi alla schermata Home”.<br>3. Apri l’app dalla nuova icona, entra e tocca “Attiva”.</p>':'<button class="btn" data-n="si">Attiva</button>')+'<button class="btn s" data-n="no">Più tardi</button></div>';
+d.onclick=e=>{const n=e.target.dataset.n;if(!n)return;if(n==='no')localStorage.setItem(K,Date.now());d.remove();if(n==='si')savePush(true)};document.body.append(d)},4000)})();</script>
 </body>
 </html>
