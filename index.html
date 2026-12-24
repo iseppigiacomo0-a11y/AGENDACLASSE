@@ -1341,8 +1341,8 @@ new MutationObserver(draw).observe(document.getElementById('app'),{childList:tru
 <script>
 window.__rivali=[];
 (()=>{const F=[['🍒',14,'#e5484d'],['🍓',19,'#ff6b7a'],['🍇',25,'#9b6bd6'],['🍋',31,'#f4d03f'],['🍊',38,'#ff9f43'],['🍎',46,'#d63b3b'],['🍐',54,'#b9d65c'],['🍑',62,'#ffb39b'],['🍍',71,'#f2c14e'],['🍈',81,'#a8e0a0'],['🍉',93,'#3fae5a']];
-const W=320,H=440,TOP=70,K='4bs_frutta';let best=0;try{best=+localStorage.getItem(K)||0}catch(e){}
-const o=document.createElement('div');o.id='fg';o.innerHTML='<div class="in"><div class="hd"><b>Cassetta di frutta</b><span></span><button class="btn s sm">Chiudi</button></div><canvas width="640" height="880"></canvas><div class="hd" style="margin-top:8px"><span></span><button class="btn sm">Ricomincia</button></div><h3>Classifica di classe</h3><ol></ol></div>';document.body.append(o);
+const W=360,H=458,TOP=112,M=20,FL=450,K='4bs_frutta';let best=0;try{best=+localStorage.getItem(K)||0}catch(e){}
+const o=document.createElement('div');o.id='fg';o.innerHTML='<div class="in"><div class="hd"><b>Cassetta di frutta</b><span></span><button class="btn s sm">Chiudi</button></div><canvas width="720" height="916"></canvas><div class="hd" style="margin-top:8px"><span></span><button class="btn sm">Ricomincia</button></div><h3>Classifica di classe</h3><ol></ol></div>';document.body.append(o);
 const c=o.querySelector('canvas'),x=c.getContext('2d'),[info,msg]=o.querySelectorAll('.hd span'),[close,again]=o.querySelectorAll('button'),ol=o.querySelector('ol');
 let show=W/2,B,score,next,aim,cool,over,raf=0,last=0,acc=0;
 const rnd=()=>Math.floor(Math.random()*4);
@@ -1351,7 +1351,7 @@ function board(){const me=(S.students.concat(S.reps).find(p=>p.id===S.me)||{}).n
  ol.textContent='';L.forEach((r,i)=>{const li=document.createElement('li');li.className=r[2]?'me':'';li.innerHTML='<span></span><span></span>';li.children[0].textContent=(i+1)+'. '+r[0];li.children[1].textContent=r[1];ol.append(li)});window.__onboard?.(L,ol)}
 window.__board=board;window.__best=v=>{if(v!==undefined)best=v;return best};
 function reset(){B=[];score=0;next=rnd();aim=W/2;cool=0;over=false;FX=[];restart();msg.textContent='Tocca per far cadere';board()}
-function drop(){if(over||cool>0)return;const r=F[next][1];B.push({x:Math.max(r,Math.min(W-r,aim))+Math.random()-.5,y:35,vx:0,vy:0,l:next,t:0,h:0,sc:1,an:0,r});next=N2;N2=rnd();cool=.42;snd(180,.07)}
+function drop(){if(over||cool>0)return;const r=F[next][1];B.push({x:Math.max(M+r,Math.min(W-M-r,aim))+Math.random()-.5,y:35,vx:0,vy:0,l:next,t:0,h:0,sc:1,an:0,r});next=N2;N2=rnd();cool=.42;snd(180,.07)}
 function step(dt){cool-=dt;
  for(const a of B){a.r=Math.min(F[a.l][1],a.r+55*dt);a.t+=dt;a.vy+=900*dt;a.px=a.x;a.py=a.y;a.x+=a.vx*dt;a.y+=a.vy*dt}
  for(let k=0;k<6;k++){
@@ -1359,11 +1359,12 @@ function step(dt){cool-=dt;
    if(a.l===b.l&&a.l<F.length-1&&d<=(ra+rb)*(skin==='foche'?1.1:1.03)+1.5){a.x=(a.x+b.x)/2;a.y=(a.y+b.y)/2;a.px=a.x;a.py=a.y;a.r=F[a.l][1];a.l++;a.sc=a.r/F[a.l][1];a.h=0;b.dead=true;a.j=.17;burst(a);merged(a);continue}
    if(p<=0)continue;
    const ma=ra*ra,mb=rb*rb,wa=mb/(ma+mb);dx/=d;dy/=d;p=Math.min(p,3)*.8;a.x-=dx*p*wa;a.y-=dy*p*wa;b.x+=dx*p*(1-wa);b.y+=dy*p*(1-wa)}
-  for(const a of B){const r=a.r;a.x=Math.max(r,Math.min(W-r,a.x));a.y=Math.min(H-r,a.y)}}
+  for(const a of B){const r=a.r;if(a.x<M||a.x>W-M)continue;
+   if(a.y>=TOP)a.x=Math.max(M+r,Math.min(W-M-r,a.x));else for(const cx of[M,W-M]){const dx=a.x-cx,dy=a.y-TOP,d=Math.hypot(dx,dy);if(d>0&&d<r){a.x=cx+dx/d*r;a.y=TOP+dy/d*r}}
+   a.y=Math.min(FL-r,a.y)}}
  B=B.filter(a=>!a.dead);
- for(const a of B){a.vx=(a.x-a.px)/dt*.985;a.vy=(a.y-a.py)/dt*.985;if(Math.abs(a.vx)<3)a.vx=0;a.vy=Math.max(-140,Math.min(650,a.vy));a.vx=Math.max(-260,Math.min(260,a.vx));if(a.pv-a.vy>90)a.j=Math.min(.15,(a.pv-a.vy)/2200);a.pv=a.vy;a.an+=a.vx*dt/F[a.l][1]*.7;a.an*=.995;
-  a.h=a.t>1&&a.y-F[a.l][1]<TOP?a.h+dt:0;
-  if(a.h>2){over=true;snd(120,.5,'sawtooth');if(score>best){best=score;try{localStorage.setItem(K,best)}catch(e){}}msg.textContent='Cassetta piena: '+score+' punti';board()}}}
+ for(const a of B){a.vx=(a.x-a.px)/dt*.985;a.vy=(a.y-a.py)/dt*.985;if(a.y<TOP)a.x+=(Math.random()-.5)*.5;else if(Math.abs(a.vx)<3)a.vx=0;a.vy=Math.max(-140,Math.min(650,a.vy));a.vx=Math.max(-260,Math.min(260,a.vx));if(a.pv-a.vy>90)a.j=Math.min(.15,(a.pv-a.vy)/2200);a.pv=a.vy;a.an+=a.vx*dt/F[a.l][1]*.7;a.an*=.995;
+    if(!over&&(a.x<M||a.x>W-M)&&a.y>TOP+a.r){over=true;snd(120,.5,'sawtooth');if(score>best){best=score;try{localStorage.setItem(K,best)}catch(e){}}msg.textContent='Caduto fuori: '+score+' punti';board()}}}
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INK='#3a1f2b',TAU=Math.PI*2;
 function shade(h,k){const n=parseInt(h.slice(1),16),f=v=>Math.round(k>0?v+(255-v)*k:v*(1+k));return'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'}
@@ -1502,15 +1503,15 @@ function burst(a){const col=SK[skin].c[a.l];if(!still)for(let i=0;i<12;i++){cons
 function loop(t){raf=requestAnimationFrame(loop);const d=Math.min((t-last)/1000,.05)||0;acc+=d;last=t;while(acc>=1/120){if(!over)step(1/120);acc-=1/120}
  x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,W,H);
  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,SK[skin].bg[0]);bg.addColorStop(1,SK[skin].bg[1]);x.fillStyle=bg;x.fillRect(0,0,W,H);
- const danger=B.some(a=>a.h>.3);x.strokeStyle=danger?'rgba(229,72,77,'+(.55+.45*Math.sin(t/90))+')':'rgba(150,140,170,.5)';x.lineWidth=2;x.setLineDash([7,7]);x.beginPath();x.moveTo(0,TOP);x.lineTo(W,TOP);x.stroke();
- const r=F[next][1],ax=Math.max(r,Math.min(W-r,aim));show+=(ax-show)*Math.min(1,d*22);
+ const danger=B.some(a=>a.t>1&&a.y-a.r<TOP);x.lineCap=x.lineJoin='round';x.setLineDash([]);x.strokeStyle=danger?'rgba(229,72,77,'+(.65+.35*Math.sin(t/90))+')':SK[skin].w;x.lineWidth=10;x.beginPath();x.moveTo(M-5,TOP);x.lineTo(M-5,FL+5);x.lineTo(W-M+5,FL+5);x.lineTo(W-M+5,TOP);x.stroke();x.lineWidth=2;x.strokeStyle='rgba(150,140,170,.5)';x.setLineDash([7,7]);
+ const r=F[next][1],ax=Math.max(M+r,Math.min(W-M-r,aim));show+=(ax-show)*Math.min(1,d*22);
  if(!over){x.strokeStyle='rgba(150,140,170,.4)';x.beginPath();x.moveTo(show,35+r);x.lineTo(show,H);x.stroke()}x.setLineDash([]);
  for(const a of B){a.sc=a.r/F[a.l][1];a.j=(a.j||0)*Math.pow(.03,d);ball(a.l,a.x,a.y,a.sc,a.an,still?0:Math.sin(t/70)*a.j*(skin==='foche'?1.45:.5))}
  if(!over)ball(next,show,35+Math.sin(t/300)*2,cool>0?Math.max(0,1-cool/.45):1);
  FX=FX.filter(f=>(f.life-=d)>0);for(const f of FX){f.x+=f.vx*d;f.y+=f.vy*d;x.globalAlpha=Math.min(1,f.life*2);
   if(f.txt){if(skin==='foche'||skin==='dolci')f.x=Math.max(110,Math.min(W-110,f.x));x.font='800 20px system-ui';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#fff';x.strokeText(f.txt,f.x,f.y);x.fillStyle=INK;x.fillText(f.txt,f.x,f.y)}else{x.fillStyle=f.col;x.beginPath();x.arc(f.x,f.y,6*f.life+1,0,TAU);x.fill()}}
  x.globalAlpha=1;
- if(over){x.fillStyle='rgba(58,31,43,.72)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.font='800 28px system-ui';x.fillText('Cassetta piena!',W/2,H/2-14);x.font='600 18px system-ui';x.fillText(Math.round(score)+' punti, record '+best,W/2,H/2+20);x.fillText('Combo massima x'+MX,W/2,H/2+48)}
+ if(over){x.fillStyle='rgba(58,31,43,.72)';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.textAlign='center';x.font='800 28px system-ui';x.fillText('È caduto fuori!',W/2,H/2-14);x.font='600 18px system-ui';x.fillText(Math.round(score)+' punti, record '+best,W/2,H/2+20);x.fillText('Combo massima x'+MX,W/2,H/2+48)}
  overlay(d,t);info.textContent=Math.round(score)+' punti'}
 const ev=document.createElement('div');ev.className='ev';c.after(ev);const strip=()=>{ev.textContent='';SPR.forEach((p,i)=>{const m=document.createElement('canvas'),z=14+i*2.1;m.width=m.height=z*3;m.style.width=m.style.height=z+'px';m.getContext('2d').drawImage(p.cv,0,0,z*3,z*3);ev.append(m)})};
 const pk=document.createElement('div');pk.className='pk';c.before(pk);
@@ -1522,13 +1523,13 @@ Object.entries(SK).forEach(([k,t])=>{const b=document.createElement('button'),m=
 function mode(m){box.className='in '+m;close.textContent=m==='menu'?'Chiudi':'‹ Menu';o.querySelector('.hd b').textContent=m==='menu'?'Sala giochi':SK[skin].t;info.textContent=m==='menu'?'Record '+best:Math.round(score||0)+' punti'}
 function play(){if(!B||over)reset();mode('play');cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(loop)}
 function menu(){cancelAnimationFrame(raf);if(!B)reset();board();mode('menu');o.scrollTop=0}
-const move=e=>{const r=c.getBoundingClientRect();aim=(e.clientX-r.left-8)/(r.width-16)*W};
+const move=e=>{const r=c.getBoundingClientRect();aim=(e.clientX-r.left)/r.width*W};
 let down=false;var CB=0,CT=0,MX=1,FV=0,GOAL=4,EN=1,MG=0,BN=null,SH=0,N2=rnd(),REC=false,AC=null,muto=false;
 try{muto=localStorage.getItem('4bs_muto')==='1'}catch(e){}
 function snd(f,d=.09,ty='sine',dl=0){if(muto||!AC)return;const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+dl;o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+d);v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d)}
 const pw=document.createElement('div');pw.className='pw';c.after(pw);
 const btn=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f();hud()};pw.append(b);return b};
-const bSh=btn('Scossa',()=>{if(over||EN<1)return;EN--;SH=.5;for(const a of B){a.vx=(Math.random()-.5)*520;a.vy=-140;a.y-=6;a.h=0;a.j=.15}snd(90,.3,'square')}),
+const bSh=btn('Scossa',()=>{if(over||EN<1)return;EN--;SH=.5;for(const a of B){a.vx=(Math.random()-.5)*220;a.vy=-140;a.y-=6;a.h=0;a.j=.15}snd(90,.3,'square')}),
 bSe=btn('Setaccio',()=>{if(over||EN<1||!B.some(a=>a.l<2))return;EN--;B.filter(a=>a.l<2).forEach(burstFx);B=B.filter(a=>a.l>1);snd(500,.25,'triangle')}),
 bSw=btn('Scambia',()=>{[next,N2]=[N2,next];snd(420)}),
 bAu=btn('',()=>{muto=!muto;try{localStorage.setItem('4bs_muto',muto?'1':'0')}catch(e){}});
@@ -1671,7 +1672,8 @@ html #fg .hd span:first-of-type{background:#ffd451;color:#14244d}
 html #fg .hd button,html #fg .in>.btn{background:#ffffff1f;color:#fff;border:1px solid #ffffff33;border-radius:99px}
 html #fg .in>.btn{display:block;width:100%;margin-top:10px}
 html #fg .in.play>.btn{display:none}
-html #fg .in>canvas{width:min(100%,calc((100dvh - 232px)*.727));margin:auto;border-radius:22px;box-shadow:0 0 0 1px #ffffff55,0 18px 44px #0008}
+html #fg .in>canvas{width:min(100%,calc((100dvh - 232px)*.786));margin:auto;border-radius:22px;box-shadow:0 0 0 1px #ffffff55,0 18px 44px #0008}
+html #fg .in>canvas{border:0!important}
 html #fg .pw{gap:8px}
 html #fg .pw button{background:#ffffff1c;border:1px solid #ffffff30;box-shadow:none;font-size:12px}
 html #fg .ev{background:#ffffffe8;border-radius:99px;padding:6px 8px;gap:3px}
